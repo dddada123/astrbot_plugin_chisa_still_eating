@@ -24,7 +24,7 @@ class ImageManager:
         
         # 物理分类目录结构
         self.categories = ["food", "drink", "darkfood"]
-        self.worlds = ["world1", "world2", "world3", "world4", "common"]
+        self.worlds = ["world1", "world2", "world3", "world4", "world5", "common"]
         self.moods = ["think", "like", "speechless", "scared"]
         
         self._ensure_infrastructure()
@@ -78,7 +78,8 @@ class ImageManager:
             "world1": {"food": "14.上传食物图片", "drink": "15.上传饮品图片", "darkfood": "16.上传黑暗料理图片"},
             "world2": {"food": "14.上传食物图片", "drink": "15.上传饮品图片", "darkfood": "16.上传黑暗料理图片"},
             "world3": {"food": "14.上传食物图片", "drink": "15.上传饮品图片", "darkfood": "16.上传黑暗料理图片"},
-            "world4": {"food": "14.上传食物图片", "drink": "15.上传饮品图片", "darkfood": "16.上传黑暗料理图片"}
+            "world4": {"food": "14.上传食物图片", "drink": "15.上传饮品图片", "darkfood": "16.上传黑暗料理图片"},
+            "world5": {"food": "14.上传食物图片", "drink": "15.上传饮品图片", "darkfood": "16.上传黑暗料理图片"}
         }
 
         for w_key, maps in upload_map.items():

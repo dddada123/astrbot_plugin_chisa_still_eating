@@ -7,6 +7,7 @@ import zipfile
 import shutil
 import random
 import re
+import unicodedata
 import logging
 import aiohttp
 import hashlib
@@ -18,9 +19,9 @@ from .food_data import FoodDataManager
 from .rate_limiter import RateLimiter
 from .responder import Responder
 
-__version__ = "4.2.4"
+__version__ = "4.2.5"
 
-@register("astrbot_plugin_chisa_still_eating", "Rua432", "4.2.4", "终极跨次元干饭系统")
+@register("astrbot_plugin_chisa_still_eating", "Rua432", "4.2.5", "终极跨次元干饭系统")
 class FlavorFusionUltimate(Star):
     def __init__(self, context: Context, config: dict):
         super().__init__(context)
@@ -64,11 +65,15 @@ class FlavorFusionUltimate(Star):
         if not isinstance(common_eat_keywords, list): common_eat_keywords = [common_eat_keywords]
         if not isinstance(common_drink_keywords, list): common_drink_keywords = [common_drink_keywords]
         
-        self.eat_pattern = re.compile("|".join([re.escape(str(k)) for k in eat_keywords if k]))
-        self.drink_pattern = re.compile("|".join([re.escape(str(k)) for k in drink_keywords if k]))
-        self.dark_pattern = re.compile("|".join([re.escape(str(k)) for k in dark_keywords if k]))
-        self.common_eat_pattern = re.compile("|".join([re.escape(str(k)) for k in common_eat_keywords if k]))
-        self.common_drink_pattern = re.compile("|".join([re.escape(str(k)) for k in common_drink_keywords if k]))
+        def _compile_keywords(keywords):
+            escaped = [re.escape(str(k)) for k in keywords if k]
+            return re.compile("|".join(escaped)) if escaped else None
+
+        self.eat_pattern = _compile_keywords(eat_keywords)
+        self.drink_pattern = _compile_keywords(drink_keywords)
+        self.dark_pattern = _compile_keywords(dark_keywords)
+        self.common_eat_pattern = _compile_keywords(common_eat_keywords)
+        self.common_drink_pattern = _compile_keywords(common_drink_keywords)
 
     # ================== 下载资源（修复后） ==================
 
@@ -348,7 +353,8 @@ class FlavorFusionUltimate(Star):
             "world1": self.config.get("world1", {}),
             "world2": self.config.get("world2", {}),
             "world3": self.config.get("world3", {}),
-            "world4": self.config.get("world4", {})
+            "world4": self.config.get("world4", {}),
+            "world5": self.config.get("world5", {})
         }
         self.wv_settings = {}
         for wk, v in raw_settings.items():
@@ -359,13 +365,18 @@ class FlavorFusionUltimate(Star):
 
     def _rebuild_alias_map(self):
         self.alias_map = {}
-        for i in range(1, 5):
+        for i in range(1, 6):
             w_key = f"world{i}"
             aliases = self.config.get(f"{w_key}_aliases", [])
+            if isinstance(aliases, str):
+                aliases = [aliases]
             inner_conf = self.wv_settings.get(w_key, {})
             inner_aliases = inner_conf.get("2.世界别称", [])
+            if isinstance(inner_aliases, str):
+                inner_aliases = [inner_aliases]
+            world_name = inner_conf.get("1.世界名称", "")
             
-            combined = set([str(a).strip() for a in (aliases + inner_aliases) if a])
+            combined = set([str(a).strip() for a in (list(aliases) + list(inner_aliases) + [world_name]) if a and str(a).strip()])
             for alias in combined:
                 self.alias_map[alias] = w_key
 
@@ -375,7 +386,26 @@ class FlavorFusionUltimate(Star):
         if "世界2" in selection: return "world2"
         if "世界3" in selection: return "world3"
         if "世界4" in selection: return "world4"
+        if "世界5" in selection: return "world5"
         return "world1"
+
+    @staticmethod
+    def _effective_text_length(text: str) -> int:
+        """剔除空白字符、标点符号(Unicode P*)与符号/Emoji(Unicode S*)后的有效字数"""
+        return sum(
+            1 for ch in text
+            if not ch.isspace() and not unicodedata.category(ch).startswith(("P", "S"))
+        )
+
+    def _within_trigger_length(self, text: str) -> bool:
+        """检查消息是否符合最大触发字数限制（<= max_len 返回 True；<= 0 表示不限制）"""
+        try:
+            max_len = int(self.config.get("max_trigger_length", 10))
+        except (TypeError, ValueError):
+            max_len = 10
+        if max_len <= 0:
+            return True
+        return self._effective_text_length(text) <= max_len
 
     # ================== 消息拦截器（修复装饰器） ==================
     @staticmethod
@@ -830,10 +860,18 @@ class FlavorFusionUltimate(Star):
         is_plugin_cmd = False
         if "进货" in msg_text or "招募" in msg_text or "黑魔法召唤" in msg_text:
             is_plugin_cmd = True
-        if ("/加菜" in msg_text or "加菜" in msg_text or "/上传厨师" in msg_text or "上传厨师" in msg_text or 
-            "帮助" in msg_text or "吃什么" in msg_text or "喝什么" in msg_text or "特产" in msg_text or 
-            "特饮" in msg_text or "吃饭" in msg_text or "料理" in msg_text or "召唤" in msg_text or "特供" in msg_text) and "千小妹图库下载进度" not in msg_text:
+        if ("/加菜" in msg_text or "加菜 " in msg_text or "/上传厨师" in msg_text or "上传厨师" in msg_text or 
+            "帮助" in msg_text or "特产" in msg_text or "特饮" in msg_text or "料理" in msg_text or 
+            "召唤" in msg_text or "特供" in msg_text) and "千小妹图库下载进度" not in msg_text:
             is_plugin_cmd = True
+        if not is_plugin_cmd and "千小妹图库下载进度" not in msg_text:
+            has_broad_cmd = (
+                "吃什么" in msg_text or "喝什么" in msg_text or "吃饭" in msg_text
+                or (self.eat_pattern and self.eat_pattern.search(msg_text))
+                or (self.drink_pattern and self.drink_pattern.search(msg_text))
+            )
+            if has_broad_cmd and self._within_trigger_length(msg_text):
+                is_plugin_cmd = True
             
         if self.is_downloading and is_plugin_cmd:
             if hasattr(self, '_is_download_thread_active') and self._is_download_thread_active:
@@ -901,7 +939,7 @@ class FlavorFusionUltimate(Star):
                     return
         
         if msg_text in ["千小妹还在吃帮助", "千咲吃什么帮助", "干饭帮助", "美食帮助", "千小妹帮助", "千小妹吃什么帮助"]:
-            help_text = """🌸 【千小妹跨次元干饭指南 v4.2.4】 🌸
+            help_text = """🌸 【千小妹跨次元干饭指南 v4.2.5】 🌸
 不知道今天吃啥？让异次元的导游们为你随机摇号吧！
 
 🎲 基础盲盒（全宇宙随机）
@@ -939,7 +977,7 @@ class FlavorFusionUltimate(Star):
             async for res in self._send_forward_msg(event, "千小妹帮助文档", help_text):
                 yield res
             event.stop_event()
-            re
+            return
         if msg_text == "千小妹速查" or msg_text == "/千小妹速查":
             quick_msg = (
                 "📌 【千小妹速查表】\n\n"
@@ -969,18 +1007,20 @@ class FlavorFusionUltimate(Star):
         
         category = None
         forced_world = None
+        within_len = self._within_trigger_length(msg_text)
 
-        if self.dark_pattern.search(msg_text): 
+        # 强意图指令不受字数限制；宽泛触发词受 max_trigger_length 限制
+        if self.dark_pattern and self.dark_pattern.search(msg_text):
             category = "dark"
-        elif self.common_eat_pattern.search(msg_text):
+        elif self.common_eat_pattern and self.common_eat_pattern.search(msg_text):
             category = "food"
             forced_world = "common"
-        elif self.common_drink_pattern.search(msg_text):
+        elif self.common_drink_pattern and self.common_drink_pattern.search(msg_text):
             category = "drink"
             forced_world = "common"
-        elif self.drink_pattern.search(msg_text): 
+        elif within_len and self.drink_pattern and self.drink_pattern.search(msg_text):
             category = "drink"
-        elif self.eat_pattern.search(msg_text): 
+        elif within_len and self.eat_pattern and self.eat_pattern.search(msg_text):
             category = "food"
 
         forced_chef = None
@@ -997,11 +1037,19 @@ class FlavorFusionUltimate(Star):
                 if category and alias in msg_text:
                     forced_world = w_key
                     break
-                if not category and (f"{alias}特产" in msg_text or f"{alias}吃" in msg_text):
+                if not category and f"{alias}特产" in msg_text:
                     category = "food"
                     forced_world = w_key
                     break
-                if not category and (f"{alias}特饮" in msg_text or f"{alias}喝" in msg_text):
+                if not category and f"{alias}特饮" in msg_text:
+                    category = "drink"
+                    forced_world = w_key
+                    break
+                if not category and within_len and f"{alias}吃" in msg_text:
+                    category = "food"
+                    forced_world = w_key
+                    break
+                if not category and within_len and f"{alias}喝" in msg_text:
                     category = "drink"
                     forced_world = w_key
                     break
@@ -1088,7 +1136,7 @@ class FlavorFusionUltimate(Star):
             event.stop_event()
             return
             
-        pool = self.image_mgr.cached_pools.get(category, [])
+        pool = list(self.image_mgr.cached_pools.get(category, []))
         
         if not pool:
             yield event.make_result().message("""【千小妹系统提示】检测到基础图库为空！
@@ -1141,7 +1189,7 @@ class FlavorFusionUltimate(Star):
                 return
             pool = chef_pool
 
-        picked = self.data_mgr.filter_and_pick(group_id, pool, active_key)
+        picked = self.data_mgr.filter_and_pick(group_id, pool, active_key, category)
         
         if not picked:
             yield event.make_result().message("【卡池告急】未找到任何可用的食物/饮品数据！请检查文件夹或配置。")
@@ -1181,8 +1229,9 @@ class FlavorFusionUltimate(Star):
             is_drink = (category == "drink")
             
             if category == "dark":
-                pool_text = self.config.get("dark_drink_templates" if is_drink else "dark_templates", [])
-                if not pool_text: pool_text = self.config.get("dark_templates", [])
+                world_dark_pool = active_conf.get("10.黑暗料理句式", []) or []
+                global_dark_pool = self.config.get("dark_templates", []) or []
+                pool_text = list(world_dark_pool) + list(global_dark_pool)
                 final_text = random.choice(pool_text if pool_text else ["危险的{full_food_desc}！"]).format(**fmt_args)
                 mood = "scared"
             elif is_crossover:

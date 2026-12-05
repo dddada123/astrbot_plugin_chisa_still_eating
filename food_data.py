@@ -1,4 +1,5 @@
 ﻿import os
+import re
 import json
 import random
 from collections import deque
@@ -13,9 +14,22 @@ class FoodDataManager:
             base_data_path = "data"
         self.data_dir = os.path.abspath(os.path.join(base_data_path, "plugin_data", "astrbot_plugin_chisa_still_eating"))
         self.history_path = os.path.join(self.data_dir, "group_history.json")
-        self.history_limit = self.config.get("history_limit", 30)
+        self.history_limit = max(0, int(self.config.get("history_limit", 30) or 0))
+        self.kw_cooldown_count = max(0, int(self.config.get("keyword_cooldown_count", 10) or 0))
+        self.track_maxlen = max(self.history_limit, self.kw_cooldown_count)
         self.group_history = {}
         self._load_history_cache()
+
+    def _get_limits(self):
+        try:
+            history_limit = max(0, int(self.config.get("history_limit", 30) or 0))
+        except (TypeError, ValueError):
+            history_limit = 30
+        try:
+            kw_cooldown_count = max(0, int(self.config.get("keyword_cooldown_count", 10) or 0))
+        except (TypeError, ValueError):
+            kw_cooldown_count = 10
+        return history_limit, kw_cooldown_count, max(history_limit, kw_cooldown_count)
 
     def _load_history_cache(self):
         if os.path.exists(self.history_path):
@@ -23,19 +37,45 @@ class FoodDataManager:
                 with open(self.history_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     for gid, lst in data.items():
-                        self.group_history[gid] = deque(lst, maxlen=self.history_limit)
+                        if isinstance(lst, list):
+                            self.group_history[gid] = deque(lst, maxlen=self.track_maxlen)
             except Exception:
                 self.group_history = {}
 
     def _save_history_cache(self):
         try:
+            os.makedirs(os.path.dirname(self.history_path), exist_ok=True)
             export = {gid: list(deq) for gid, deq in self.group_history.items()}
             with open(self.history_path, "w", encoding="utf-8") as f:
                 json.dump(export, f, ensure_ascii=False, indent=4)
         except Exception:
             pass
 
-    def filter_and_pick(self, group_id: str, full_pool: list, active_wv: str):
+    def _extract_cooldown_keywords(self, raw_name: str) -> set:
+        """从菜名中提取需要进入冷却的关键词（自定义词表 + 可选分隔符品牌前缀）"""
+        if not raw_name:
+            return set()
+        extracted = set()
+        lower_name = raw_name.lower()
+
+        custom_kws = self.config.get("cooldown_keywords", [])
+        if isinstance(custom_kws, str):
+            custom_kws = [custom_kws]
+        for kw in custom_kws or []:
+            kw_clean = str(kw).strip().lower()
+            if kw_clean and kw_clean in lower_name:
+                extracted.add(kw_clean)
+
+        if self.config.get("auto_prefix_cooldown", True):
+            parts = re.split(r"[-—–_：:/｜|]", raw_name.strip(), maxsplit=1)
+            if len(parts) == 2:
+                prefix = parts[0].strip()
+                if len(prefix) >= 2:
+                    extracted.add(prefix.lower())
+
+        return extracted
+
+    def filter_and_pick(self, group_id: str, full_pool: list, active_wv: str, category: str = "food"):
         if not full_pool: return None
         mode_loyal = self.config.get("mode_loyal", False)
         mode_roller = self.config.get("mode_roller", False)
@@ -55,19 +95,43 @@ class FoodDataManager:
 
         if not filtered_pool: filtered_pool = full_pool
 
-        # 动态捕捉 WebUI 最新的 history_limit 变化并平滑重构容量
-        current_limit = self.config.get("history_limit", 30)
-        if current_limit != self.history_limit:
-            self.history_limit = current_limit
+        # 动态捕捉 WebUI 最新的 history_limit 与 keyword_cooldown_count 变化并平滑重构容量
+        history_limit, kw_cooldown_count, track_maxlen = self._get_limits()
+        if track_maxlen != self.track_maxlen or history_limit != self.history_limit or kw_cooldown_count != self.kw_cooldown_count:
+            self.history_limit = history_limit
+            self.kw_cooldown_count = kw_cooldown_count
+            self.track_maxlen = track_maxlen
             for gid in list(self.group_history.keys()):
-                self.group_history[gid] = deque(list(self.group_history[gid]), maxlen=self.history_limit)
+                self.group_history[gid] = deque(list(self.group_history[gid]), maxlen=self.track_maxlen)
 
-        if group_id not in self.group_history:
-            self.group_history[group_id] = deque(maxlen=self.history_limit)
-        history = self.group_history[group_id]
+        history_key = f"{group_id}:{category}"
+        if history_key not in self.group_history:
+            self.group_history[history_key] = deque(maxlen=self.track_maxlen)
+        history = self.group_history[history_key]
+        history_list = list(history)
 
-        fresh_items = [i for i in filtered_pool if i["raw_name"] not in history]
-        final_pool = fresh_items if fresh_items else filtered_pool
+        recent_exact = set(history_list[-history_limit:]) if history_limit > 0 else set()
+        active_blocked_kws = set()
+        if kw_cooldown_count > 0 and history_list:
+            for past_name in history_list[-kw_cooldown_count:]:
+                active_blocked_kws.update(self._extract_cooldown_keywords(past_name))
+
+        def _is_kw_blocked(item_name: str) -> bool:
+            if not active_blocked_kws:
+                return False
+            lower_name = item_name.lower()
+            return any(kw in lower_name for kw in active_blocked_kws)
+
+        # 3 级降级过滤：单品防重复 + 关键词冷却 -> 仅单品防重复 -> 全量兜底
+        level1_pool = [
+            i for i in filtered_pool
+            if i["raw_name"] not in recent_exact and not _is_kw_blocked(i["raw_name"])
+        ]
+        if level1_pool:
+            final_pool = level1_pool
+        else:
+            level2_pool = [i for i in filtered_pool if i["raw_name"] not in recent_exact]
+            final_pool = level2_pool if level2_pool else filtered_pool
         
         # 按世界分组进行概率抽签
         world_groups = {}
@@ -100,8 +164,8 @@ class FoodDataManager:
         chosen_world = random.choices(available_worlds, weights=weights, k=1)[0]
         picked = random.choice(world_groups[chosen_world])
 
-        # 仅在长度限制大于 0 时记录记忆
-        if self.history_limit > 0:
+        # 仅在总追踪窗口大于 0 时记录记忆
+        if self.track_maxlen > 0:
             history.append(picked["raw_name"])
             self._save_history_cache()
             

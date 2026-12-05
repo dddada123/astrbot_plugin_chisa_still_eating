@@ -8,17 +8,207 @@
         "hint": "只有在这里配置了QQ号/账号ID的用户，才可以使用 /加菜 功能上传菜品。",
         "type": "list"
     },
+    "active_world": {
+        "description": "🎯 默认激活世界观",
+        "hint": "下拉选择默认主导推荐官所在的世界。用于决定常规句式人称和基础表情包来源。请确保所选世界已开启，否则可能无数据。",
+        "type": "string",
+        "options": [
+            "世界1(鸣潮)",
+            "世界2(原神)",
+            "世界3(终末地)",
+            "世界4(自定义1)",
+            "世界5(自定义2)"
+        ],
+        "default": "世界1(鸣潮)"
+    },
     "convert_meme_to_gif": {
         "type": "bool",
-        "description": "表情包自动转GIF（防止霸屏）",
+        "description": "🎞️ 表情包自动转GIF（防止霸屏）",
         "hint": "开启后，干饭人、导游MEME等附加静态表情在发送前将被转换为GIF格式，使QQ以小尺寸贴图展示。主菜图片不受影响。",
         "default": true
     },
     "forward_long_text": {
         "type": "bool",
-        "description": "以转发形式发送帮助文本和商品列表",
+        "description": "📨 以转发形式发送帮助文本和商品列表",
         "hint": "开启后能够避免太长的文本信息在群内刷屏，开启后会以消息转发的形式发送帮助文本，以及在QQ中发送商品信息用转发形式发送。",
         "default": true
+    },
+    "enable_blacklist": {
+        "description": "🚫 启用群聊黑名单",
+        "hint": "【最高优先级】开启后，黑名单内的群组将绝对无法触发吃什么功能。",
+        "type": "bool",
+        "default": false
+    },
+    "blacklist_groups": {
+        "description": "📝 群聊黑名单列表",
+        "hint": "在此填写需要屏蔽的群号（点击添加，一行一个）。",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [],
+        "condition": {
+            "enable_blacklist": true
+        }
+    },
+    "enable_whitelist": {
+        "description": "✅ 启用群聊白名单",
+        "hint": "开启后，只有在白名单内的群组才能触发功能。（注意：若一个群同时在黑白名单内，会被黑名单拦截）",
+        "type": "bool",
+        "default": false
+    },
+    "whitelist_groups": {
+        "description": "📝 群聊白名单列表",
+        "hint": "在此填写允许使用的群号（点击添加，一行一个）。",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [],
+        "condition": {
+            "enable_whitelist": true
+        }
+    },
+    "max_trigger_length": {
+        "description": "📏 宽泛触发最大字数限制",
+        "hint": "针对吃什么/喝什么等易误触触发词，自动忽略标点和空格后，仅当消息有效字数 ≤ 该数值时才响应；超过则静默忽略不影响正常聊天。设为 0 关闭限制（强意图指令如来点黑暗料理/来点现实的食物/召唤厨师等不受此限）。",
+        "type": "int",
+        "default": 10
+    },
+    "trigger_eat": {
+        "description": "🍔 【吃什么】触发词",
+        "hint": "全局唤醒食物抽选的关键词列表",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [
+            "吃什么",
+            "吃啥",
+            "吃点儿啥"
+        ]
+    },
+    "trigger_drink": {
+        "description": "🥤 【喝什么】触发词",
+        "hint": "全局唤醒饮品抽选的关键词列表",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [
+            "喝什么",
+            "喝啥",
+            "喝点儿啥"
+        ]
+    },
+    "trigger_common_eat": {
+        "description": "🍔 【现实食物】绝对锁定触发词",
+        "hint": "识别到这些词时，100% 只从 common (三次元) 卡池抽取食物",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [
+            "来点现实的食物",
+            "来点三次元食物"
+        ]
+    },
+    "trigger_common_drink": {
+        "description": "🥤 【现实饮品】绝对锁定触发词",
+        "hint": "识别到这些词时，100% 只从 common (三次元) 卡池抽取饮品",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [
+            "来点现实的饮品",
+            "来点三次元饮品"
+        ]
+    },
+    "trigger_dark": {
+        "description": "☠️ 【黑暗料理】触发词",
+        "hint": "作死召唤各世界特异黑暗料理卡池的触发词",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [
+            "来点黑暗料理"
+        ]
+    },
+    "spam_threshold": {
+        "description": "🛑 防刷屏拦截触发次数",
+        "hint": "60秒内允许连续触发的最大次数。超过后将发送各推荐官的【无语】打断表情与人设化句式。",
+        "type": "int",
+        "default": 3
+    },
+    "history_limit": {
+        "description": "🕰️ 群组防重复记忆长度",
+        "hint": "同一个群聊内，最近X次抽取到的食物/饮品绝对不会重复出现。设置为0则关闭此功能。",
+        "type": "int",
+        "default": 30
+    },
+    "keyword_cooldown_count": {
+        "description": "🧊 关键词冷却触发次数",
+        "hint": "抽中命中冷却关键词的菜品后，在该群同分类（吃/喝/黑暗料理各自独立）接下来 X 次触发内屏蔽包含相同关键词的菜品。设为 0 关闭此功能。",
+        "type": "int",
+        "default": 10
+    },
+    "auto_prefix_cooldown": {
+        "description": "🔖 自动冷却品牌前缀（按分隔符识别）",
+        "hint": "开启后，对于形如「达美乐-照烧鸡肉披萨」带 - / _ / ： 等分隔符的菜名，自动提取长度≥2的前缀（如「达美乐」）加入冷却，无需手动逐个加词。",
+        "type": "bool",
+        "default": true
+    },
+    "cooldown_keywords": {
+        "description": "🏷️ 冷却关键词列表",
+        "hint": "配置需要防止连续刷屏的品牌或高频品类词（一行一个）。菜名包含其中任意词时即触发冷却，忽略英文大小写。",
+        "type": "list",
+        "items": {
+            "type": "string"
+        },
+        "default": [
+            "达美乐",
+            "披萨",
+            "肯德基",
+            "KFC",
+            "麦当劳",
+            "汉堡王",
+            "华莱士",
+            "塔斯汀",
+            "必胜客",
+            "汉堡",
+            "炸鸡",
+            "奶茶",
+            "瑞幸",
+            "蜜雪冰城",
+            "霸王茶姬",
+            "星巴克",
+            "喜茶",
+            "古茗",
+            "茶百道",
+            "一点点",
+            "库迪",
+            "咖啡"
+        ]
+    },
+    "mode_loyal": {
+        "description": "⚔️ 誓死效忠模式",
+        "hint": "【互斥模式】开启后推荐官死守本世界观，绝对不吃其他世界的特产（三次元不影响）。",
+        "type": "bool",
+        "default": false
+    },
+    "mode_roller": {
+        "description": "🚜 压路机入口模式",
+        "hint": "【互斥模式】只吃二次元世界的特色料理，完全屏蔽和过滤掉三次元的常规普通食物。",
+        "type": "bool",
+        "default": false
+    },
+    "mode_normie": {
+        "description": "🌍 二刺猿不熟模式",
+        "hint": "【互斥模式】完全不吃任何二次元特产，强制要求只吃三次元常规食物。",
+        "type": "bool",
+        "default": false
     },
     "weight_3d": {
         "description": "🌎 三次元池权重",
@@ -56,36 +246,6 @@
         "default": 0,
         "hint": "出厂默认: 0"
     },
-    "enable_blacklist": {
-        "description": "🚫 启用群聊黑名单",
-        "hint": "【最高优先级】开启后，黑名单内的群组将绝对无法触发吃什么功能。",
-        "type": "bool",
-        "default": false
-    },
-    "blacklist_groups": {
-        "description": "📝 群聊黑名单列表",
-        "hint": "在此填写需要屏蔽的群号（点击添加，一行一个）。",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": []
-    },
-    "enable_whitelist": {
-        "description": "✅ 启用群聊白名单",
-        "hint": "开启后，只有在白名单内的群组才能触发功能。（注意：若一个群同时在黑白名单内，会被黑名单拦截）",
-        "type": "bool",
-        "default": false
-    },
-    "whitelist_groups": {
-        "description": "📝 群聊白名单列表",
-        "hint": "在此填写允许使用的群号（点击添加，一行一个）。",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": []
-    },
     "global_meme_prob": {
         "description": "🎲 常规 Meme 掉落概率 (%)",
         "hint": "普通发饭时，附带发送常规吐槽表情包的概率 (0-100)",
@@ -98,41 +258,17 @@
         "type": "int",
         "default": 50
     },
-    "interception_egg_chance": {
-        "description": "⚔️ 拦截乱入夺食概率 (%)",
-        "hint": "由于触发防刷屏拦截时，值班干饭人直接乱入夺食并发送抢饭语录的概率 (0-100)",
-        "type": "int",
-        "default": 50
-    },
-    "history_limit": {
-        "description": "🕰️ 群组防重复记忆长度",
-        "hint": "同一个群聊内，最近X次抽取到的食物/饮品绝对不会重复出现。设置为0则关闭此功能。",
-        "type": "int",
-        "default": 30
-    },
-    "spam_threshold": {
-        "description": "🛑 防刷屏拦截触发次数",
-        "hint": "60秒内允许连续触发的最大次数。超过后将发送各推荐官的【无语】打断表情与人设化句式。",
-        "type": "int",
-        "default": 3
-    },
-    "enable_ai": {
-        "description": "🤖 开启 AI 优先智能拟人回复",
-        "hint": "开启后将自动接入当前 AstrBot 所配置的底层人格数据进行现场对白。",
-        "type": "bool",
-        "default": false
-    },
-    "ai_probability": {
-        "description": "🎲 AI 回复触发概率",
-        "hint": "0-100。当上方开启AI回复后，每次抽签有对应概率不走死板模板，而是让大模型现场生成带有情绪的台词。",
-        "type": "int",
-        "default": 5
-    },
     "egg_prob": {
         "description": "🎁 抢饭彩蛋劫持概率",
         "hint": "每次生成推荐时触发抢饭宇宙的概率(0-100)。触发后将截断发图，替换为抢饭叙事。",
         "type": "int",
         "default": 10
+    },
+    "interception_egg_chance": {
+        "description": "⚔️ 拦截乱入夺食概率 (%)",
+        "hint": "由于触发防刷屏拦截时，值班干饭人直接乱入夺食并发送抢饭语录的概率 (0-100)",
+        "type": "int",
+        "default": 50
     },
     "egg_pool": {
         "description": "🍚 指定出场干饭人卡池 (不填则全员随机)",
@@ -174,84 +310,20 @@
             "是啊，喝什么"
         ]
     },
-    "mode_loyal": {
-        "description": "⚔️ 誓死效忠模式",
-        "hint": "【互斥模式】开启后推荐官死守本世界观，绝对不吃其他世界的特产（三次元不影响）。",
+    "enable_ai": {
+        "description": "🤖 开启 AI 优先智能拟人回复",
+        "hint": "开启后将自动接入当前 AstrBot 所配置的底层人格数据进行现场对白。",
         "type": "bool",
         "default": false
     },
-    "mode_roller": {
-        "description": "🚜 压路机入口模式",
-        "hint": "【互斥模式】只吃二次元世界的特色料理，完全屏蔽和过滤掉三次元的常规普通食物。",
-        "type": "bool",
-        "default": false
-    },
-    "mode_normie": {
-        "description": "🌍 二刺猿不熟模式",
-        "hint": "【互斥模式】完全不吃任何二次元特产，强制要求只吃三次元常规食物。",
-        "type": "bool",
-        "default": false
-    },
-    "trigger_eat": {
-        "description": "🍔 【吃什么】触发词",
-        "hint": "全局唤醒食物抽选的关键词列表",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "吃什么",
-            "吃啥",
-            "吃点儿啥"
-        ]
-    },
-    "trigger_drink": {
-        "description": "🥤 【喝什么】触发词",
-        "hint": "全局唤醒饮品抽选的关键词列表",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "喝什么",
-            "喝啥",
-            "喝点儿啥"
-        ]
-    },
-    "trigger_dark": {
-        "description": "☠️ 【黑暗料理】触发词",
-        "hint": "作死召唤各世界特异黑暗料理卡池的触发词",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "来点黑暗料理"
-        ]
-    },
-    "trigger_common_eat": {
-        "description": "🍔 【现实食物】绝对锁定触发词",
-        "hint": "识别到这些词时，100% 只从 common (三次元) 卡池抽取食物",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "来点现实的食物",
-            "来点三次元食物"
-        ]
-    },
-    "trigger_common_drink": {
-        "description": "🥤 【现实饮品】绝对锁定触发词",
-        "hint": "识别到这些词时，100% 只从 common (三次元) 卡池抽取饮品",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "来点现实的饮品",
-            "来点三次元饮品"
-        ]
+    "ai_probability": {
+        "description": "🎲 AI 回复触发概率",
+        "hint": "0-100。当上方开启AI回复后，每次抽签有对应概率不走死板模板，而是让大模型现场生成带有情绪的台词。",
+        "type": "int",
+        "default": 5,
+        "condition": {
+            "enable_ai": true
+        }
     },
     "common_food_text": {
         "description": "🍱 三次元文字食物卡池",
@@ -301,7 +373,7 @@
     },
     "crossover_templates": {
         "description": "🌀 跨次元大乱斗联动句式池",
-        "hint": "大乱斗模式下跨界抽中其他世界食物时触发。支持变量: {bot_a}~{bot_d}, {world_a}~{world_d}, {full_food_desc}。",
+        "hint": "大乱斗模式下跨界抽中其他世界食物时触发。支持变量: {bot_a}, {bot_b}, {world_a}, {world_b}, {full_food_desc}。",
         "type": "list",
         "items": {
             "type": "string"
@@ -340,86 +412,6 @@
             "警报！{bot}发现了一份危险的{full_food_desc}，建议立刻销毁！"
         ]
     },
-    "dark_drink_templates": {
-        "default": [
-            "这杯{full_food_desc}真的能喝吗？！",
-            "{bot}端着这杯冒着诡异气泡的{full_food_desc}，陷入了沉思..."
-        ],
-        "description": "☠️ 黑暗饮品专属全局句式池",
-        "items": {
-            "type": "string"
-        },
-        "hint": "抽到黑暗饮品时触发。支持占位符: {bot}, {full_food_desc}",
-        "type": "list"
-    },
-    "active_world": {
-        "description": "🎯 默认激活世界观",
-        "hint": "下拉选择默认主导推荐官所在的世界。用于决定常规句式人称和基础表情包来源。请确保所选世界已开启，否则可能无数据。",
-        "type": "string",
-        "options": [
-            "世界1(鸣潮)",
-            "世界2(原神)",
-            "世界3(终末地)",
-            "世界4(自定义1)",
-            "世界5(自定义2)"
-        ],
-        "default": "世界1(鸣潮)"
-    },
-    "world1_aliases": {
-        "description": "🔍 世界1 触发别名",
-        "hint": "发送例如“鸣潮特产”、“索拉里斯特产”，自动强转到世界1抓取食物。可自定义唤醒前缀。格式: [\"鸣潮\", \"索拉里斯\"]",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "鸣潮",
-            "索拉里斯"
-        ]
-    },
-    "world2_aliases": {
-        "description": "🔍 世界2 触发别名",
-        "hint": "发送例如“原神特产”、“提瓦特特产”，自动强转到世界2抓取食物。可自定义唤醒前缀。格式: [\"原神\", \"提瓦特\"]",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "原神",
-            "提瓦特"
-        ]
-    },
-    "world3_aliases": {
-        "description": "🔍 世界3 触发别名 (终末地)",
-        "hint": "发送例如“终末地特产”，自动强转到世界3抓取食物。格式: [\"终末地\", \"塔卫二\", \"帝江号\"]",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": [
-            "终末地",
-            "塔卫二",
-            "帝江号"
-        ]
-    },
-    "world4_aliases": {
-        "description": "🔍 世界4 触发别名",
-        "hint": "自定义世界4的触发别名列表",
-        "type": "list",
-        "items": {
-            "type": "string"
-        },
-        "default": []
-    },
-    "world5_aliases": {
-        "default": [],
-        "description": "🔍 世界5 触发别名",
-        "items": {
-            "type": "string"
-        },
-        "hint": "自定义世界5的触发别名列表",
-        "type": "list"
-    },
     "world1": {
         "description": "🌊 【世界 1】配置 (鸣潮)",
         "hint": "索拉里斯世界观专属情绪仓与叙事池",
@@ -449,7 +441,8 @@
                 },
                 "default": [
                     "索拉里斯",
-                    "鸣潮世界"
+                    "鸣潮世界",
+                    "鸣潮"
                 ],
                 "condition": {
                     "enable": true
@@ -612,20 +605,6 @@
                 "condition": {
                     "enable": true
                 }
-            },
-            "13.黑暗饮品句式": {
-                "default": [
-                    "{bot}颤抖着递上这杯{full_food_desc}，它还在冒着诡异的泡泡..."
-                ],
-                "description": "13.黑暗饮品句式",
-                "items": {
-                    "type": "string"
-                },
-                "hint": "黑暗饮品惊恐文案",
-                "type": "list",
-                "condition": {
-                    "enable": true
-                }
             }
         }
     },
@@ -657,7 +636,8 @@
                     "type": "string"
                 },
                 "default": [
-                    "提瓦特"
+                    "提瓦特",
+                    "原神"
                 ],
                 "condition": {
                     "enable": true
@@ -818,20 +798,6 @@
                 "condition": {
                     "enable": true
                 }
-            },
-            "13.黑暗饮品句式": {
-                "default": [
-                    "{bot}颤抖着递上这杯{full_food_desc}，它还在冒着诡异的泡泡..."
-                ],
-                "description": "13.黑暗饮品句式",
-                "items": {
-                    "type": "string"
-                },
-                "hint": "黑暗饮品惊恐文案",
-                "type": "list",
-                "condition": {
-                    "enable": true
-                }
             }
         }
     },
@@ -851,7 +817,9 @@
                 "default": "终末地",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "1.世界名称",
+                "hint": "当前世界的主名称"
             },
             "2.世界别称": {
                 "type": "list",
@@ -859,11 +827,15 @@
                     "type": "string"
                 },
                 "default": [
-                    "塔卫二"
+                    "塔卫二",
+                    "终末地",
+                    "帝江号"
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "2.世界别称",
+                "hint": "触发地区特产时的别名"
             },
             "3.自称池": {
                 "type": "list",
@@ -876,7 +848,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "3.自称池",
+                "hint": "推荐官自称 ({bot})"
             },
             "4.专属句式": {
                 "type": "list",
@@ -891,7 +865,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "4.专属句式",
+                "hint": "本世界普通推荐"
             },
             "5.厨师句式": {
                 "type": "list",
@@ -906,7 +882,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "5.厨师句式",
+                "hint": "【厨师】前缀专属联动"
             },
             "6.打断句式": {
                 "type": "list",
@@ -919,7 +897,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "6.打断句式",
+                "hint": "防刷屏阻断文案"
             },
             "7.文字食物": {
                 "type": "list",
@@ -929,7 +909,9 @@
                 "default": [],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "7.文字食物",
+                "hint": "纯文字卡池"
             },
             "8.文字饮品": {
                 "type": "list",
@@ -939,7 +921,9 @@
                 "default": [],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "8.文字饮品",
+                "hint": "纯文字卡池"
             },
             "9.文字黑暗料理": {
                 "type": "list",
@@ -952,7 +936,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "9.文字黑暗料理",
+                "hint": "危险特产"
             },
             "10.黑暗料理句式": {
                 "type": "list",
@@ -967,7 +953,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "10.黑暗料理句式",
+                "hint": "端上黑暗料理时的惊恐文案"
             },
             "11.专属饮品句式": {
                 "default": [
@@ -1002,23 +990,6 @@
                 "condition": {
                     "enable": true
                 }
-            },
-            "13.黑暗饮品句式": {
-                "default": [
-                    "{bot}看着这杯冒着诡异气泡的{full_food_desc}，严重怀疑它有毒！",
-                    "喝了这杯{full_food_desc}，你确定不会被感染吗？{bot}很担心...",
-                    "这杯{full_food_desc}的颜色太可怕了，{bot}建议你闭着眼睛喝。",
-                    "{bot}颤抖着把这杯{full_food_desc}递给你，准备好了医疗包。"
-                ],
-                "description": "13.黑暗饮品句式",
-                "items": {
-                    "type": "string"
-                },
-                "hint": "黑暗饮品惊恐文案",
-                "type": "list",
-                "condition": {
-                    "enable": true
-                }
             }
         }
     },
@@ -1030,14 +1001,17 @@
             "enable": {
                 "description": "🌟 启用该世界",
                 "default": false,
-                "type": "bool"
+                "type": "bool",
+                "hint": "开启后该世界才会参与抽签大乱斗；关闭后完全屏蔽该世界。"
             },
             "1.世界名称": {
                 "type": "string",
                 "default": "世界4",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "1.世界名称",
+                "hint": "当前世界的主名称"
             },
             "2.世界别称": {
                 "type": "list",
@@ -1047,7 +1021,9 @@
                 "default": [],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "2.世界别称",
+                "hint": "触发地区特产时的别名"
             },
             "3.自称池": {
                 "type": "list",
@@ -1059,7 +1035,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "3.自称池",
+                "hint": "推荐官自称 ({bot})"
             },
             "4.专属句式": {
                 "type": "list",
@@ -1072,7 +1050,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "4.专属句式",
+                "hint": "本世界普通推荐"
             },
             "5.厨师句式": {
                 "type": "list",
@@ -1084,7 +1064,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "5.厨师句式",
+                "hint": "【厨师】前缀专属联动"
             },
             "6.打断句式": {
                 "type": "list",
@@ -1096,7 +1078,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "6.打断句式",
+                "hint": "防刷屏阻断文案"
             },
             "7.文字食物": {
                 "type": "list",
@@ -1106,7 +1090,9 @@
                 "default": [],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "7.文字食物",
+                "hint": "纯文字卡池"
             },
             "8.文字饮品": {
                 "type": "list",
@@ -1116,7 +1102,9 @@
                 "default": [],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "8.文字饮品",
+                "hint": "纯文字卡池"
             },
             "9.文字黑暗料理": {
                 "type": "list",
@@ -1126,7 +1114,9 @@
                 "default": [],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "9.文字黑暗料理",
+                "hint": "危险特产"
             },
             "10.黑暗料理句式": {
                 "type": "list",
@@ -1138,7 +1128,9 @@
                 ],
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "10.黑暗料理句式",
+                "hint": "端上黑暗料理时的惊恐文案"
             },
             "11.专属饮品句式": {
                 "default": [
@@ -1169,20 +1161,6 @@
                 "condition": {
                     "enable": true
                 }
-            },
-            "13.黑暗饮品句式": {
-                "default": [
-                    "{bot}颤抖着递上这杯{full_food_desc}，它还在冒着诡异的泡泡..."
-                ],
-                "description": "13.黑暗饮品句式",
-                "items": {
-                    "type": "string"
-                },
-                "hint": "黑暗饮品惊恐文案",
-                "type": "list",
-                "condition": {
-                    "enable": true
-                }
             }
         }
     },
@@ -1192,14 +1170,17 @@
             "enable": {
                 "description": "🌟 启用该世界",
                 "default": false,
-                "type": "bool"
+                "type": "bool",
+                "hint": "开启后该世界才会参与抽签大乱斗；关闭后完全屏蔽该世界。"
             },
             "1.世界名称": {
                 "default": "世界5",
                 "condition": {
                     "enable": true
                 },
-                "type": "string"
+                "type": "string",
+                "description": "1.世界名称",
+                "hint": "当前世界的主名称"
             },
             "2.世界别称": {
                 "default": [],
@@ -1209,7 +1190,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "2.世界别称",
+                "hint": "触发地区特产时的别名"
             },
             "3.自称池": {
                 "default": [
@@ -1221,7 +1204,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "3.自称池",
+                "hint": "推荐官自称 ({bot})"
             },
             "4.专属句式": {
                 "default": [],
@@ -1231,7 +1216,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "4.专属句式",
+                "hint": "本世界普通推荐"
             },
             "5.厨师句式": {
                 "default": [],
@@ -1241,7 +1228,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "5.厨师句式",
+                "hint": "【厨师】前缀专属联动"
             },
             "6.打断句式": {
                 "default": [],
@@ -1251,7 +1240,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "6.打断句式",
+                "hint": "防刷屏阻断文案"
             },
             "7.文字食物": {
                 "default": [],
@@ -1261,7 +1252,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "7.文字食物",
+                "hint": "纯文字卡池"
             },
             "8.文字饮品": {
                 "default": [],
@@ -1271,7 +1264,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "8.文字饮品",
+                "hint": "纯文字卡池"
             },
             "9.文字黑暗料理": {
                 "default": [],
@@ -1281,7 +1276,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "9.文字黑暗料理",
+                "hint": "危险特产"
             },
             "10.黑暗料理句式": {
                 "default": [],
@@ -1291,7 +1288,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "10.黑暗料理句式",
+                "hint": "端上黑暗料理时的惊恐文案"
             },
             "11.专属饮品句式": {
                 "default": [],
@@ -1301,7 +1300,9 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
+                },
+                "description": "11.专属饮品句式",
+                "hint": "本世界饮品普通推荐"
             },
             "12.厨师饮品句式": {
                 "default": [],
@@ -1311,19 +1312,12 @@
                 "type": "list",
                 "condition": {
                     "enable": true
-                }
-            },
-            "13.黑暗饮品句式": {
-                "default": [],
-                "items": {
-                    "type": "string"
                 },
-                "type": "list",
-                "condition": {
-                    "enable": true
-                }
+                "description": "12.厨师饮品句式",
+                "hint": "【厨师】前缀饮品专属联动"
             }
         },
-        "type": "object"
+        "type": "object",
+        "hint": "自定义世界观卡槽2"
     }
 }
