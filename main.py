@@ -2,15 +2,14 @@ import os
 import asyncio          # 补充导入
 from quart import jsonify, request, send_file
 import threading
-import requests
 import zipfile
 import shutil
 import random
 import re
 import unicodedata
-import logging
 import aiohttp
 import hashlib
+from astrbot.api import logger
 from astrbot.api.star import Context, Star, register
 from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.api.event.filter import EventMessageType
@@ -19,9 +18,9 @@ from .food_data import FoodDataManager
 from .rate_limiter import RateLimiter
 from .responder import Responder
 
-__version__ = "4.2.5"
+__version__ = "4.2.6"
 
-@register("astrbot_plugin_chisa_still_eating", "Rua432", "4.2.5", "终极跨次元干饭系统")
+@register("astrbot_plugin_chisa_still_eating", "Rua432", "4.2.6", "终极跨次元干饭系统")
 class FlavorFusionUltimate(Star):
     def __init__(self, context: Context, config: dict):
         super().__init__(context)
@@ -129,11 +128,9 @@ class FlavorFusionUltimate(Star):
                 
             try:
                 await asyncio.to_thread(self._extract_dlc_zip_safe, temp_zip_path, target_extract_dir)
-                import logging
-                logging.info(f"[Chisa DLC] 📦 DLC [{dlc_id}] 解压成功！")
+                logger.info(f"[Chisa DLC] 📦 DLC [{dlc_id}] 解压成功！")
             except Exception as e:
-                import logging
-                logging.error(f"[Chisa DLC] ❌ DLC [{dlc_id}] 解压失败: {e}")
+                logger.error(f"[Chisa DLC] ❌ DLC [{dlc_id}] 解压失败: {e}")
                 raise e
             
             if os.path.exists(temp_zip_path):
@@ -156,11 +153,9 @@ class FlavorFusionUltimate(Star):
                     records.append(dlc_id)
                 with open(json_path, 'w', encoding='utf-8') as f:
                     json.dump(records, f, ensure_ascii=False)
-                import logging
-                logging.info(f"[Chisa DLC] 📝 已将 [{dlc_id}] 写入商会已购清单。")
+                logger.info(f"[Chisa DLC] 📝 已将 [{dlc_id}] 写入商会已购清单。")
             except Exception as ex:
-                import logging
-                logging.error(f"[Chisa DLC] ⚠️ 写入已购清单失败: {ex}")
+                logger.error(f"[Chisa DLC] ⚠️ 写入已购清单失败: {ex}")
                 
             return True
             
@@ -183,12 +178,12 @@ class FlavorFusionUltimate(Star):
         import asyncio
         import shutil
 
-        logging.info("[ChisaEating] 🚀 开始图库部署准备，使用受限节点和逐跳校验下载器。")
+        logger.info("[ChisaEating] 🚀 开始图库部署准备，使用受限节点和逐跳校验下载器。")
         base_url = "https://github.com/dddada123/astrbot_plugin_chisa_still_eating_photo/releases/download/Chisa_Dlc_Store/fd0000.zip"
         try:
             best_node = str(asyncio.run(self._get_optimal_dlc_node()) or "direct").strip().lower()
         except Exception as exc:
-            logging.warning(f"[ChisaEating] 节点测速失败，回退官方直连: {exc}")
+            logger.warning(f"[ChisaEating] 节点测速失败，回退官方直连: {exc}")
             best_node = "direct"
         if best_node not in ("direct", "") and best_node not in self.SKIN_MIRROR_NODES:
             best_node = "direct"
@@ -213,7 +208,7 @@ class FlavorFusionUltimate(Star):
                 desc = item["desc"]
                 
                 try:
-                    logging.info(f"[ChisaEating] ⬇️ 正在通过 {desc} 下载资源包 (99.2MB)...")
+                    logger.info(f"[ChisaEating] ⬇️ 正在通过 {desc} 下载资源包 (99.2MB)...")
                     self.downloaded_bytes = 0
                     downloaded_hash, total = asyncio.run(self._download_allowed_https_file(
                         url,
@@ -224,7 +219,7 @@ class FlavorFusionUltimate(Star):
                     ))
                     self.downloaded_bytes = total
                     if downloaded_hash != TARGET_HASH:
-                        logging.warning(
+                        logger.warning(
                             f"[ChisaEating] ⚠️ 安全警告：下载的资源包哈希值不匹配！\n"
                             f"预期: {TARGET_HASH}\n"
                             f"实际: {downloaded_hash}\n"
@@ -237,16 +232,16 @@ class FlavorFusionUltimate(Star):
                     success = True
                     break
                 except Exception as e:
-                    logging.warning(f"[ChisaEating] ⚠️ 节点 {desc} 下载异常中断: {e}")
+                    logger.warning(f"[ChisaEating] ⚠️ 节点 {desc} 下载异常中断: {e}")
                     if os.path.exists(zip_path):
                         os.remove(zip_path)
                     if url != base_url:
-                        logging.info("[ChisaEating] 🔄 正在启动终极兜底方案：切换至 Github 官方直连节点...")
-                        logging.info("[ChisaEating] 🌐 已恢复系统代理继承 (遵循 AstrBot 代理配置)，继续下载！")
+                        logger.info("[ChisaEating] 🔄 正在启动终极兜底方案：切换至 Github 官方直连节点...")
+                        logger.info("[ChisaEating] 🌐 已恢复系统代理继承 (遵循 AstrBot 代理配置)，继续下载！")
 
             if success:
                 self.download_msg = "图库包拉取完成并经过 SHA-256 安全校验，正在解压部署..."
-                logging.info("[ChisaEating] ✅ 资源包下载并校验通过，开始解压...")
+                logger.info("[ChisaEating] ✅ 资源包下载并校验通过，开始解压...")
                 try:
                     extract_tmp = os.path.join(self.image_mgr.data_dir, "extract_tmp")
                     extract_tmp_abs = os.path.abspath(extract_tmp)
@@ -268,10 +263,10 @@ class FlavorFusionUltimate(Star):
                         else:
                             shutil.copy2(s, d)
                                 
-                    logging.info("[ChisaEating] 🎉 默认图库解压部署完成！")
+                    logger.info("[ChisaEating] 🎉 默认图库解压部署完成！")
                     self._reload_all_caches()
                 except Exception as e:
-                    logging.error(f"[ChisaEating] 解压失败: {e}")
+                    logger.error(f"[ChisaEating] 解压失败: {e}")
                 finally:
                     if os.path.exists(zip_path):
                         os.remove(zip_path)
@@ -279,7 +274,7 @@ class FlavorFusionUltimate(Star):
                     if os.path.exists(extract_tmp):
                         shutil.rmtree(extract_tmp, ignore_errors=True)
             else:
-                logging.error("[ChisaEating] ❌ 所有图库加速节点均拉取超时或哈希校验失败，当前后台取消下载，请通过 Readme 手动下载安装。")
+                logger.error("[ChisaEating] ❌ 所有图库加速节点均拉取超时或哈希校验失败，当前后台取消下载，请通过 Readme 手动下载安装。")
             
             if self.config.get("force_download_assets", False):
                 self.config["force_download_assets"] = False
@@ -346,7 +341,7 @@ class FlavorFusionUltimate(Star):
                 f.write(f"- {name}\n")
             f.write("\n如需在 WebUI 指定卡池，请直接复制下方文本到【指定干饭人卡池】配置框：\n")
             f.write(";".join(names) + "\n")
-        logging.info(f"[ChisaEating v3.8.51] 📋 已更新可用干饭人清单到 plugin_data 目录，共 {len(names)} 名")
+        logger.info(f"[ChisaEating v3.8.51] 📋 已更新可用干饭人清单到 plugin_data 目录，共 {len(names)} 名")
 
     def _refresh_world_cache(self):
         raw_settings = {
@@ -428,7 +423,7 @@ class FlavorFusionUltimate(Star):
             await asyncio.get_event_loop().run_in_executor(None, _convert)
             return temp_path
         except Exception as e:
-            logging.warning(f"[ChisaEating] 表情包降维GIF转换失败: {e}")
+            logger.warning(f"[ChisaEating] 表情包降维GIF转换失败: {e}")
             return path
 
     async def _apply_meme_image(self, chain_obj, meme_path: str):
@@ -670,8 +665,7 @@ class FlavorFusionUltimate(Star):
             return jsonify({"status":"ok"}), 200
         except Exception as e:
             import traceback
-            import logging
-            logging.error(f"[ChisaEating] upload error: {traceback.format_exc()}")
+            logger.error(f"[ChisaEating] upload error: {traceback.format_exc()}")
             from quart import jsonify
             return jsonify({"status":"error", "message": str(e)}), 500
 
@@ -835,17 +829,16 @@ class FlavorFusionUltimate(Star):
             yield event.make_result().message(f"收到！千小妹这就去进货 {dlc_id}，请稍等片刻...")
             
             async def trigger_download():
-                import logging
                 try:
                     res = await self._download_and_extract_dlc_async(dlc_id, sha256)
                     if res:
                         from astrbot.core.message.message_event_result import MessageChain
                         from astrbot.api.message_components import Plain
                         success_msg = f"🎉 千小妹已经把 [{dlc_id}] 搬到后厨啦！快去尝尝吧~\n(💡 提示：如果图片没能加载到插件内，直接在管理面板重载插件就可以啦~)"
-                        logging.info(f"[Chisa DLC] ✅ 群聊指令进货 [{dlc_id}] 完美落库！")
+                        logger.info(f"[Chisa DLC] ✅ 群聊指令进货 [{dlc_id}] 完美落库！")
                         await event.send(MessageChain([Plain(success_msg)]))
                 except Exception as e:
-                    logging.error(f"[Chisa DLC] ❌ 群聊触发下载 {dlc_id} 失败: {e}")
+                    logger.error(f"[Chisa DLC] ❌ 群聊触发下载 {dlc_id} 失败: {e}")
                     try:
                         from astrbot.core.message.message_event_result import MessageChain
                         from astrbot.api.message_components import Plain
@@ -939,7 +932,7 @@ class FlavorFusionUltimate(Star):
                     return
         
         if msg_text in ["千小妹还在吃帮助", "千咲吃什么帮助", "干饭帮助", "美食帮助", "千小妹帮助", "千小妹吃什么帮助"]:
-            help_text = """🌸 【千小妹跨次元干饭指南 v4.2.5】 🌸
+            help_text = """🌸 【千小妹跨次元干饭指南 v4.2.6】 🌸
 不知道今天吃啥？让异次元的导游们为你随机摇号吧！
 
 🎲 基础盲盒（全宇宙随机）
@@ -1397,7 +1390,7 @@ class FlavorFusionUltimate(Star):
                                 if "png" in img.url.lower(): ext = ".png"
                                 elif "gif" in img.url.lower(): ext = ".gif"
                     except Exception as e:
-                        logging.error(f"Download error: {e}")
+                        logger.error(f"Download error: {e}")
                 elif hasattr(img, 'file') and img.file and os.path.exists(img.file):
                     try:
                         with open(img.file, 'rb') as f:
@@ -1424,7 +1417,7 @@ class FlavorFusionUltimate(Star):
                         f.write(content)
                     saved_count += 1
                 except Exception as e:
-                    logging.error(f"Save error: {e}")
+                    logger.error(f"Save error: {e}")
                     
         if saved_count > 0:
             self._reload_all_caches()
@@ -1493,7 +1486,7 @@ class FlavorFusionUltimate(Star):
                                 if "png" in img.url.lower(): ext = ".png"
                                 elif "gif" in img.url.lower(): ext = ".gif"
                     except Exception as e:
-                        logging.error(f"Download error: {e}")
+                        logger.error(f"Download error: {e}")
                 elif hasattr(img, 'file') and img.file and os.path.exists(img.file):
                     try:
                         with open(img.file, 'rb') as f:
@@ -1520,7 +1513,7 @@ class FlavorFusionUltimate(Star):
                         f.write(content)
                     saved_count += 1
                 except Exception as e:
-                    logging.error(f"Save error: {e}")
+                    logger.error(f"Save error: {e}")
                     
         if saved_count > 0:
             self._reload_all_caches()
@@ -1565,8 +1558,7 @@ class FlavorFusionUltimate(Star):
             # Fallback for old Astrbot versions without Forward
             pass
         except Exception as e:
-            import logging
-            logging.error(f"[Chisa DLC] Forward component failed: {e}")
+            logger.error(f"[Chisa DLC] Forward component failed: {e}")
             
         try:
             # Raw fallback for Nakuru/Aiocqhttp if possible
@@ -1594,8 +1586,7 @@ class FlavorFusionUltimate(Star):
                 event.stop_event()
                 return
         except Exception as e:
-            import logging
-            logging.error(f"[Chisa DLC] Raw API forward failed: {e}")
+            logger.error(f"[Chisa DLC] Raw API forward failed: {e}")
             
         yield event.make_result().message(text_content)
     def _is_admin(self, event):
@@ -1630,7 +1621,7 @@ class FlavorFusionUltimate(Star):
     def _register_web_api(self):
         register_api = getattr(self.context, "register_web_api", None)
         if not callable(register_api):
-            logging.warning("[ChisaEating] 当前 AstrBot 版本未提供 register_web_api。")
+            logger.warning("[ChisaEating] 当前 AstrBot 版本未提供 register_web_api。")
             return
             
         register_api(f"/{self.plugin_name}/list_images", self.page_list_images, ["GET"], "列出所有跨次元图库")
@@ -1675,12 +1666,11 @@ class FlavorFusionUltimate(Star):
     async def page_frontend_log(self):
         """接收前端传来的日志并打印，用于调试并发加载和皮肤应用"""
         try:
-            import logging
             from quart import request, jsonify
             payload = await request.get_json(silent=True) or {}
             msg = payload.get("msg", "")
             if msg:
-                logging.info(f"[Chisa Skin Front] {msg}")
+                logger.info(f"[Chisa Skin Front] {msg}")
             return jsonify({"status": "success"})
         except Exception:
             from quart import jsonify
@@ -1761,9 +1751,8 @@ class FlavorFusionUltimate(Star):
             return jsonify({"status": "ok", "data": result}), 200
         except Exception as e:
             import traceback
-            import logging
             from quart import jsonify
-            logging.error(f"[ChisaEating] page_list_images error: {traceback.format_exc()}")
+            logger.error(f"[ChisaEating] page_list_images error: {traceback.format_exc()}")
             return jsonify({"status": "error", "message": str(e)}), 500
 
     
@@ -1773,9 +1762,8 @@ class FlavorFusionUltimate(Star):
             
         import asyncio
         import time
-        import logging
         
-        logging.info("[Chisa DLC] 🌐 开始智能并发测速以寻找最优下载节点...")
+        logger.info("[Chisa DLC] 🌐 开始智能并发测速以寻找最优下载节点...")
         test_url = "https://raw.githubusercontent.com/dddada123/astrbot_plugin_chisa_still_eating_photo/main/index/catalog.json"
         
         nodes = [
@@ -1808,37 +1796,37 @@ class FlavorFusionUltimate(Star):
             try:
                 node, lat = task.result()
                 if lat != float('inf'):
-                    logging.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 响应延迟: {lat}ms")
+                    logger.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 响应延迟: {lat}ms")
                     if lat < best_lat:
                         best_lat = lat
                         best_node = node
                 else:
-                    logging.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 状态: 🔴 超时/连通失败")
+                    logger.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 状态: 🔴 超时/连通失败")
             except:
                 pass
                 
         if best_node is None and pending:
-            logging.info("[Chisa DLC] ⏳ 10秒内未捕获到极速节点，自动进入最高 30 秒深度探测模式...")
+            logger.info("[Chisa DLC] ⏳ 10秒内未捕获到极速节点，自动进入最高 30 秒深度探测模式...")
             done2, pending2 = await asyncio.wait(pending, timeout=20, return_when=asyncio.ALL_COMPLETED)
             for task in done2:
                 try:
                     node, lat = task.result()
                     if lat != float('inf'):
-                        logging.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 响应延迟: {lat}ms")
+                        logger.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 响应延迟: {lat}ms")
                         if lat < best_lat:
                             best_lat = lat
                             best_node = node
                     else:
-                        logging.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 状态: 🔴 超时/连通失败")
+                        logger.info(f"[Chisa DLC] 👉 [{node or 'direct'}] 状态: 🔴 超时/连通失败")
                 except:
                     pass
                     
         if best_node is not None:
-            logging.info(f"[Chisa DLC] 👑 测速决议：最优节点锁定为 [{best_node or 'direct'}] ({best_lat}ms)。")
+            logger.info(f"[Chisa DLC] 👑 测速决议：最优节点锁定为 [{best_node or 'direct'}] ({best_lat}ms)。")
             self._dlc_best_node = best_node
             return best_node
             
-        logging.warning("[Chisa DLC] ❌ 国内加速镜像均不可用，回退到支持系统代理的 direct。")
+        logger.warning("[Chisa DLC] ❌ 国内加速镜像均不可用，回退到支持系统代理的 direct。")
         self._dlc_best_node = "direct"
         return "direct"
 
@@ -2090,7 +2078,6 @@ class FlavorFusionUltimate(Star):
             if node not in ("direct", "") and node not in self.SKIN_MIRROR_NODES:
                 return jsonify({"status": "error", "message": "Invalid download node"}), 400
                 
-            import logging
             
             async def _do_fetch(url, use_node):
                 try:
@@ -2101,7 +2088,7 @@ class FlavorFusionUltimate(Star):
                         timeout_seconds=20,
                     )
                 except Exception as exc:
-                    logging.warning(f"[Chisa DLC] blocked/failed catalog fetch: {exc}")
+                    logger.warning(f"[Chisa DLC] blocked/failed catalog fetch: {exc}")
                     return None
                 
             async def _fetch_via(base, path):
@@ -2134,11 +2121,11 @@ class FlavorFusionUltimate(Star):
                 fetch_repo_file("Chisa_DLC_Metadata.json")
             )
             
-            logging.info(f"[Chisa DLC] 📥 拉取结果 via [{node or 'direct'}]: catalog={'OK' if catalog_content else 'FAIL'} ({cat_src}) metadata={'OK' if meta_content else 'FAIL'} ({meta_src})")
+            logger.info(f"[Chisa DLC] 📥 拉取结果 via [{node or 'direct'}]: catalog={'OK' if catalog_content else 'FAIL'} ({cat_src}) metadata={'OK' if meta_content else 'FAIL'} ({meta_src})")
             
             if not catalog_content:
                 if payload.get("node", "smart") == "smart":
-                    logging.warning(f"[Chisa DLC] 锁定节点下载失败，清除测速缓存！")
+                    logger.warning(f"[Chisa DLC] 锁定节点下载失败，清除测速缓存！")
                     self._dlc_best_node = None
                 return jsonify({"status": "error", "message": "Failed to fetch catalog.json"}), 500
             try:
@@ -2163,7 +2150,7 @@ class FlavorFusionUltimate(Star):
                     if not isinstance(meta_data, dict):
                         meta_data = {}
                 except Exception as parse_err:
-                    logging.warning(f"[Chisa DLC] ⚠️ Chisa_DLC_Metadata.json 解析失败: {parse_err}")
+                    logger.warning(f"[Chisa DLC] ⚠️ Chisa_DLC_Metadata.json 解析失败: {parse_err}")
                     
             if not meta_data:
                 # 拉取/解析失败: 本地若已有真实元数据(非占位)则原样保留，避免一次网络抖动导致永久的占位数据
@@ -2176,7 +2163,7 @@ class FlavorFusionUltimate(Star):
                         existing = {}
                 if existing and not existing.get("is_placeholder"):
                     meta_data = existing
-                    logging.warning("[Chisa DLC] ⚠️ 本次元数据拉取失败，已保留本地历史元数据。")
+                    logger.warning("[Chisa DLC] ⚠️ 本次元数据拉取失败，已保留本地历史元数据。")
                 else:
                     if store_type == "custom":
                         meta_data = {
@@ -2193,7 +2180,7 @@ class FlavorFusionUltimate(Star):
                             "is_official": True,
                             "is_placeholder": True
                         }
-                    logging.warning("[Chisa DLC] ⚠️ 元数据不可用且无历史数据，本次使用占位元数据。")
+                    logger.warning("[Chisa DLC] ⚠️ 元数据不可用且无历史数据，本次使用占位元数据。")
                     
             with open(meta_path, 'w', encoding='utf-8') as mf:
                 json.dump(meta_data, mf, ensure_ascii=False)
@@ -2245,7 +2232,7 @@ class FlavorFusionUltimate(Star):
                     with open(last_repo_path, 'w', encoding='utf-8') as lf:
                         json.dump({"url": custom_url, "repo_id": repo_id, "store_name": meta_data.get("store_name", "")}, lf, ensure_ascii=False)
                 except Exception as persist_err:
-                    logging.warning(f"[Chisa DLC] ⚠️ 写入 last_repo 失败: {persist_err}")
+                    logger.warning(f"[Chisa DLC] ⚠️ 写入 last_repo 失败: {persist_err}")
                     
             return jsonify({"status": "success", "metadata": meta_data})
         except Exception as e:
@@ -2435,7 +2422,7 @@ class FlavorFusionUltimate(Star):
             try:
                 shutil.copytree(legacy_dir, store_dir)
             except OSError as exc:
-                logging.warning(f"[Chisa Skin] 迁移旧来源缓存失败: {exc}")
+                logger.warning(f"[Chisa Skin] 迁移旧来源缓存失败: {exc}")
         os.makedirs(store_dir, exist_ok=True)
         return store_dir
 
@@ -2626,7 +2613,7 @@ class FlavorFusionUltimate(Star):
             try:
                 return await self._fetch_allowed_https_bytes(url, max_bytes, trust_env=trust_env)
             except Exception as exc:
-                logging.warning(f"[Chisa Skin] GET {url} failed or blocked: {exc}")
+                logger.warning(f"[Chisa Skin] GET {url} failed or blocked: {exc}")
                 return None
 
         # The kitchen uploader writes to repo.default_branch. Discover and cache it,
@@ -2648,7 +2635,7 @@ class FlavorFusionUltimate(Star):
                     if candidate and ".." not in candidate and re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", candidate):
                         branch = candidate
             except Exception as exc:
-                logging.warning(f"[Chisa Skin] default branch lookup failed for {repo}: {exc}")
+                logger.warning(f"[Chisa Skin] default branch lookup failed for {repo}: {exc}")
         branch = branch or "main"
         branch_cache[repo] = branch
         branches = []
@@ -2742,7 +2729,7 @@ class FlavorFusionUltimate(Star):
                 try:
                     self._atomic_write_json(self._skin_source_index_path(repo), data)
                 except Exception as exc:
-                    logging.warning(f"[Chisa Skin] 保存皮肤索引失败: {repo}: {exc}")
+                    logger.warning(f"[Chisa Skin] 保存皮肤索引失败: {repo}: {exc}")
 
                 for item in items:
                     if not isinstance(item, dict):
@@ -2799,7 +2786,7 @@ class FlavorFusionUltimate(Star):
                 return cached, None
             # 4.1.92 caches may contain a false solid type; revalidate them once.
             if cached:
-                logging.info(f"[Chisa Skin] 重新校验旧皮肤类型缓存: {source}/{skin_id}")
+                logger.info(f"[Chisa Skin] 重新校验旧皮肤类型缓存: {source}/{skin_id}")
 
         raw = await self._skin_fetch_raw(source, f"skin/{skin_id}.json", preferred_node)
         if not raw:
@@ -3099,9 +3086,9 @@ class FlavorFusionUltimate(Star):
                 if not force and not os.path.exists(local_path) and os.path.exists(legacy_path):
                     try:
                         shutil.copy2(legacy_path, local_path)
-                        logging.info(f"[Chisa Skin] 迁移旧背景缓存: {legacy_path} -> {local_path}")
+                        logger.info(f"[Chisa Skin] 迁移旧背景缓存: {legacy_path} -> {local_path}")
                     except OSError as exc:
-                        logging.warning(f"[Chisa Skin] 旧背景缓存迁移失败: {exc}")
+                        logger.warning(f"[Chisa Skin] 旧背景缓存迁移失败: {exc}")
                 response_skin_id = skin_id
 
             if not force and os.path.exists(local_path) and os.path.getsize(local_path) > 0:
@@ -3110,10 +3097,10 @@ class FlavorFusionUltimate(Star):
                     "data": self._skin_asset_descriptor(local_path, response_skin_id, source, True),
                 })
 
-            logging.info(f"[Chisa Skin] 开始下载背景: {source}/{rel_path} node={preferred_node or 'direct'} force={force}")
+            logger.info(f"[Chisa Skin] 开始下载背景: {source}/{rel_path} node={preferred_node or 'direct'} force={force}")
             content = await self._skin_fetch_raw(source, rel_path, preferred_node)
             if not content:
-                logging.warning(f"[Chisa Skin] 皮肤资源拉取失败: {source}/{rel_path}")
+                logger.warning(f"[Chisa Skin] 皮肤资源拉取失败: {source}/{rel_path}")
                 return jsonify({"status": "error", "message": "Skin asset download failed"}), 502
 
             os.makedirs(os.path.dirname(local_path), exist_ok=True)
@@ -3131,7 +3118,7 @@ class FlavorFusionUltimate(Star):
                     except OSError:
                         pass
 
-            logging.info(f"[Chisa Skin] 皮肤资源已缓存: {source}/{rel_path} ({len(content)} bytes)")
+            logger.info(f"[Chisa Skin] 皮肤资源已缓存: {source}/{rel_path} ({len(content)} bytes)")
             return jsonify({
                 "status": "success",
                 "data": self._skin_asset_descriptor(local_path, response_skin_id, source, False),
@@ -3241,7 +3228,7 @@ class FlavorFusionUltimate(Star):
             pref = {"skin_id": skin_id, "source": source, "bg_blur": bg_blur}
             if raw_pref != pref:
                 self._atomic_write_json(pref_path, pref)
-            logging.info(f"[Chisa Skin] 读取皮肤偏好: {skin_id} source={source} blur={bg_blur}")
+            logger.info(f"[Chisa Skin] 读取皮肤偏好: {skin_id} source={source} blur={bg_blur}")
             return jsonify({"status": "success", "data": pref})
         except Exception as e:
             from quart import jsonify
@@ -3276,7 +3263,7 @@ class FlavorFusionUltimate(Star):
 
             pref = {"skin_id": skin_id, "source": source, "bg_blur": bg_blur}
             self._atomic_write_json(self._skin_pref_path(), pref)
-            logging.info(f"[Chisa Skin] 皮肤偏好已保存: {skin_id} source={source} blur={bg_blur}")
+            logger.info(f"[Chisa Skin] 皮肤偏好已保存: {skin_id} source={source} blur={bg_blur}")
             # Keep this endpoint on the bridge-native ok/data contract. Some
             # bridge versions unwrap data before returning it to JavaScript.
             return jsonify({"status": "ok", "data": {"saved": True, "preference": pref}})
@@ -3372,9 +3359,8 @@ class FlavorFusionUltimate(Star):
                 if not content:
                     raise RuntimeError("Empty cover response")
             except Exception as e:
-                import logging
                 if payload.get("node", "smart") == "smart":
-                    logging.warning(f"[Chisa DLC] ⚠️ 锁定节点单张图拉取失败 ({e})，清除测速缓存！")
+                    logger.warning(f"[Chisa DLC] ⚠️ 锁定节点单张图拉取失败 ({e})，清除测速缓存！")
                     self._dlc_best_node = None
                     return jsonify({"status": "error", "message": "ALL_NODES_FAILED"}), 500
                 return jsonify({"status": "error"}), 500
@@ -3464,7 +3450,6 @@ class FlavorFusionUltimate(Star):
     async def page_download_dlc(self):
         try:
             import os
-            import logging
             from quart import jsonify, request
             from astrbot.core.utils.astrbot_path import get_astrbot_data_path
             
@@ -3489,7 +3474,7 @@ class FlavorFusionUltimate(Star):
                 if not m_repo:
                     return jsonify({"status": "error", "message": "无法识别第三方仓库地址"}), 400
                 release_base = f"https://github.com/{m_repo.group(1)}/{m_repo.group(2)}/releases/download/Chisa_Dlc_Store"
-                logging.info(f"[Chisa DLC] 🏪 工坊下载通道: {release_base}/{dlc_id}.zip")
+                logger.info(f"[Chisa DLC] 🏪 工坊下载通道: {release_base}/{dlc_id}.zip")
             else:
                 release_base = "https://github.com/dddada123/astrbot_plugin_chisa_still_eating_photo/releases/download/Chisa_Dlc_Store"
             original_url = f"{release_base}/{dlc_id}.zip"
@@ -3511,7 +3496,7 @@ class FlavorFusionUltimate(Star):
             temp_zip_path = os.path.abspath(os.path.join(base_data_path, "plugin_data", "astrbot_plugin_chisa_still_eating", f"temp_{dlc_id}.zip"))
             os.makedirs(os.path.dirname(temp_zip_path), exist_ok=True)
             
-            logging.info(f"[Chisa DLC] 开始下载 DLC 包: {url}")
+            logger.info(f"[Chisa DLC] 开始下载 DLC 包: {url}")
             try:
                 actual_sha256, _ = await self._download_allowed_https_file(
                     url,
@@ -3521,9 +3506,8 @@ class FlavorFusionUltimate(Star):
                     timeout_seconds=300,
                 )
             except Exception as e:
-                import logging
                 if payload.get("node", "smart") == "smart":
-                    logging.warning(f"[Chisa DLC] ⚠️ 锁定节点下载大包失败 ({e})，清除测速缓存！")
+                    logger.warning(f"[Chisa DLC] ⚠️ 锁定节点下载大包失败 ({e})，清除测速缓存！")
                     self._dlc_best_node = None
                     return jsonify({"status": "error", "message": "ALL_NODES_FAILED"}), 500
                 return jsonify({"status": "error", "message": str(e)}), 500
@@ -3546,7 +3530,7 @@ class FlavorFusionUltimate(Star):
                 if os.path.exists(temp_zip_path):
                     os.remove(temp_zip_path)
                     
-                logging.info(f"[Chisa DLC] 🎉 DLC {dlc_id} 部署完成！")
+                logger.info(f"[Chisa DLC] 🎉 DLC {dlc_id} 部署完成！")
                 
                 # Record download: 官方记到 Shop/index，工坊记到 Workshop/{repo_id}/index，互不混写
                 import json
@@ -3655,7 +3639,7 @@ class FlavorFusionUltimate(Star):
             return jsonify({"status": "ok", "data_url": data_url}), 200
         except Exception as e:
             import traceback
-            logging.error(f"[ChisaEating] page_image_data error: {traceback.format_exc()}")
+            logger.error(f"[ChisaEating] page_image_data error: {traceback.format_exc()}")
             return jsonify({"status": "error", "message": str(e)}), 500
 
     async def page_add_ganfanren(self):
@@ -3711,6 +3695,6 @@ class FlavorFusionUltimate(Star):
             return jsonify({"status": "ok", "message": f"成功招募干饭人 {name}！"}), 200
         except Exception as e:
             import traceback
-            logging.error(f"[ChisaEating] page_add_ganfanren error: {traceback.format_exc()}")
+            logger.error(f"[ChisaEating] page_add_ganfanren error: {traceback.format_exc()}")
             return jsonify({"status": "error", "message": str(e)}), 500
 

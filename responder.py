@@ -1,9 +1,9 @@
-import logging
+from astrbot.api import logger
 
 class Responder:
     """高阶AI拟人化沉浸回复接入总线：仅提供情境，完全依赖 AstrBot 原生人格进行回复"""
     def __init__(self):
-        self.logger = logging.getLogger("astrbot")
+        self.logger = logger
 
     async def generate_response(self, context, event, bot_name: str, world_name: str, food_name: str, category: str, chef_name: str, is_crossover: bool) -> str:
         # 精细化物品描述

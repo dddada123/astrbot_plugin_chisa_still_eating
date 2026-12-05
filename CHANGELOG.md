@@ -1,5 +1,14 @@
 # 📋 更新日志 (Changelog)
 
+## [v4.2.6] - 2026-12-05
+
+### 插件商店安全规范整改
+
+- 将 `main.py` 与 `responder.py` 中的日志输出全面迁移至 AstrBot 官方 `from astrbot.api import logger`，移除内置 `logging` 模块及 `logging.getLogger` 调用。
+- 移除 `main.py` 中未使用的同步网络库 `import requests` 引用。
+
+---
+
 ## [v4.2.5] - 2026-12-05
 
 ### 关键词冷却、防聊天误触与后台配置整理

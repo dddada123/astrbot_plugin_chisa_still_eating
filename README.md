@@ -6,12 +6,12 @@
 
 [![AstrBot](https://img.shields.io/badge/Framework-AstrBot-🚀_purple.svg)](https://github.com/Soulter/AstrBot)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-4.2.5-ff69b4.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-4.2.6-ff69b4.svg)](CHANGELOG.md)
 
 一个专为 [AstrBot](https://github.com/Soulter/AstrBot) 打造的跨次元“吃什么”点餐插件。  
 每天到了饭点还在纠结吃啥？让不同世界的向导帮你随机摇号吧！除了现实里的外卖美食，还能顺便抽到鸣潮、原神、终末地等世界的特色料理——往文件夹里扔一张图，它就能直接进菜单，群里聊着聊着还能触发大厨上菜和干饭人半路抢饭。
 
-当前版本：**4.2.5** 🎉 | 作者：Rua432
+当前版本：**4.2.6** 🎉 | 作者：Rua432
 
 <div align="center">
   <img src="https://count.getloli.com/@chisa_still_eating?name=chisa_still_eating&theme=asoul&padding=7&offset=0&align=top&scale=1&pixelated=1&darkmode=auto">
